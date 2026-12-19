@@ -7,14 +7,26 @@ class LogSourceController {
    * Create a new log source
    * POST /api/log-sources
    */
-  createLogSource = asyncHandler(async (req, res) => {
-    const sourceData = req.body;
-    const createdBy = req.user.id;
+createLogSource = asyncHandler(async (req, res) => {
+  const sourceData = req.body;
+  const createdBy = req.user.id;
 
-    const logSource = await LogSourceService.createLogSource(sourceData, createdBy);
+  const result = await LogSourceService.createLogSource(
+    sourceData,
+    createdBy
+  );
 
-    ResponseHandler.created(res, logSource, 'Log source created successfully');
-  });
+  const source = result.source.toObject();
+
+  ResponseHandler.created(
+    res,
+    {
+      ...source,
+      authenticationToken: result.authenticationToken
+    },
+    'Log source created successfully'
+  );
+});
 
   /**
    * Get log source by ID

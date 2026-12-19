@@ -3,13 +3,27 @@ const axios = require('axios');
 const fs = require('fs');
 const path = require('path');
 
-const API_BASE_URL = 'http://localhost:3000/api/v1';
-const LOGIN_CREDENTIALS = {
-  identifier: 'superadmin@sentinel-soc.com',
-  password: 'SuperAdmin@2024!'
-};
+require('dotenv').config({
+  path: path.join(__dirname, '.setup.env')
+});
 
+const API_BASE_URL =
+  process.env.SENTINEL_API_BASE_URL ||
+  'http://localhost:3000/api/v1';
+
+const LOGIN_CREDENTIALS = {
+  identifier: process.env.SENTINEL_ADMIN_IDENTIFIER,
+  password: process.env.SENTINEL_ADMIN_PASSWORD
+};
 async function setupSimulators() {
+  if (
+  !LOGIN_CREDENTIALS.identifier ||
+  !LOGIN_CREDENTIALS.password
+) {
+  throw new Error(
+    'Set SENTINEL_ADMIN_IDENTIFIER and SENTINEL_ADMIN_PASSWORD in simulators/.env'
+  );
+}
   try {
     console.log('🔐 Logging in...');
     const loginRes = await axios.post(`${API_BASE_URL}/auth/login`, LOGIN_CREDENTIALS);
@@ -45,6 +59,18 @@ async function setupSimulators() {
 
     const sourceTypes = ['Windows', 'Linux', 'Apache', 'Nginx', 'Suricata', 'Snort', 'pfSense'];
     const envVars = {};
+
+    // Reuse credentials already written to .env when the source ID still matches.
+    // This avoids rotating every token each time setup-simulators.js is run.
+    const envFilePath = path.join(__dirname, '.env');
+    const previousEnv = {};
+    if (fs.existsSync(envFilePath)) {
+      const previousContent = fs.readFileSync(envFilePath, 'utf8');
+      for (const line of previousContent.split(/\\r?\\n/)) {
+        const match = line.match(/^\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*(.*?)\\s*$/);
+        if (match) previousEnv[match[1]] = match[2];
+      }
+    }
 
     for (const org of organizations) {
       console.log(`\n📋 Processing organization: ${org.name} (${org.code})`);
@@ -93,14 +119,42 @@ async function setupSimulators() {
         // Check if source already exists
         const existing = sourceMap[org._id]?.[type]?.find(s => s.sourceName === sourceName);
         
-        if (existing) {
-          console.log(`  ⏭️ ${type} source already exists, skipping...`);
-          envVars[envKey] = {
-            id: existing._id,
-            token: existing.authenticationToken
-          };
-          continue;
+if (existing) {
+  const previousId = previousEnv[`${envKey}_SOURCE_ID`];
+  const previousToken = previousEnv[`${envKey}_AUTH_TOKEN`];
+
+  if (
+    String(previousId || '') === String(existing._id) &&
+    previousToken
+  ) {
+    envVars[envKey] = {
+      id: previousId,
+      token: previousToken
+    };
+    console.log(`  ✅ Reusing existing ${type} credentials`);
+  } else {
+    console.log(`  🔄 Credentials missing for ${type}; regenerating token...`);
+
+    const rotated = await axios.post(
+      `${API_BASE_URL}/log-sources/${existing._id}/regenerate-token`,
+      {},
+      {
+        headers: {
+          Authorization: `Bearer ${token}`
         }
+      }
+    );
+
+    envVars[envKey] = {
+      id: existing._id,
+      token: rotated.data.data.authenticationToken
+    };
+
+    console.log(`  ✅ Token regenerated for ${type}`);
+  }
+
+  continue;
+}
 
         try {
           console.log(`  📝 Creating ${type} source for ${org.name}...`);
@@ -144,7 +198,6 @@ async function setupSimulators() {
     }
 
     // Write .env file
-    const envFilePath = path.join(__dirname, '.env');
     let envContent = `# SentinelSOC Simulator Configuration - Multiple Organizations\n`;
     envContent += `# Generated on ${new Date().toISOString()}\n\n`;
     envContent += `API_URL=http://localhost:3000/api/v1/logs/ingest\n\n`;
@@ -166,7 +219,9 @@ async function setupSimulators() {
     console.log(`📁 Location: ${envFilePath}`);
     console.log('\n📋 Environment file contents:');
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-    console.log(fs.readFileSync(envFilePath, 'utf8'));
+console.log('Environment file generated successfully.');
+console.log('Source credentials have been saved securely.');
+console.log('Token values were not printed.');
     console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
 
   } catch (error) {

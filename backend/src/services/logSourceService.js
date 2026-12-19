@@ -51,7 +51,10 @@ class LogSourceService {
 
       logger.info(`Log source created: ${logSource.sourceName} (${logSource.sourceType}) by ${createdBy}`);
 
-      return await LogSource.getWithPopulated(logSource._id);
+return {
+  source: await LogSource.getWithPopulated(logSource._id),
+  authenticationToken: authToken
+};
     } catch (error) {
       logger.error('Error creating log source:', error);
       throw error;

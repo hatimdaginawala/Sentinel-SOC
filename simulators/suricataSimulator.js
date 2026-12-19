@@ -16,8 +16,8 @@ const config = require('./config');
 // Use Suricata configuration
 const CONFIG = {
   API_URL: process.env.API_URL || 'http://localhost:3000/api/v1/logs/ingest',
-  SOURCE_ID: process.env.SURICATA_SOURCE_ID || '',
-  AUTH_TOKEN: process.env.SURICATA_AUTH_TOKEN || '',
+  SOURCE_ID: '',
+  AUTH_TOKEN: '',
   INTERVAL_MIN: 3000,
   INTERVAL_MAX: 7000,
   RUN_FOREVER: true
@@ -374,8 +374,13 @@ function formatAlertForAPI(alert) {
  * Main simulation loop
  */
 async function runSimulator() {
+  const selectedSource = config.getSimulatorSource('suricata');
+  CONFIG.SOURCE_ID = selectedSource.sourceId;
+  CONFIG.AUTH_TOKEN = selectedSource.authToken;
+
   console.log('🛡️ Suricata IDS/IPS Alert Simulator');
   console.log(`📡 API URL: ${CONFIG.API_URL}`);
+  console.log(`🏢 Organization: ${selectedSource.organization.toUpperCase()}`);
   console.log(`🆔 Source ID: ${CONFIG.SOURCE_ID}`);
   console.log('🔑 Auth Token: ' + (CONFIG.AUTH_TOKEN ? '***' : 'MISSING!'));
   console.log('⏱️  Interval: ' + CONFIG.INTERVAL_MIN + '-' + CONFIG.INTERVAL_MAX + 'ms');

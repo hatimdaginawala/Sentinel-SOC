@@ -10,13 +10,15 @@ const crypto = require('crypto');
 // Add this at the very top of each simulator file
 require('dotenv').config();
 
+const config = require('./config');
+
 // Rest of the code...
 // Configuration
 // Configuration
 const CONFIG = {
   API_URL: process.env.API_URL || 'http://localhost:3000/api/v1/logs/ingest',
-  SOURCE_ID: process.env.LINUX_SOURCE_ID || '',
-  AUTH_TOKEN: process.env.LINUX_AUTH_TOKEN || '',
+  SOURCE_ID: '',
+  AUTH_TOKEN: '',
   INTERVAL_MIN: 2000,
   INTERVAL_MAX: 3000,
   RUN_FOREVER: true
@@ -332,8 +334,13 @@ async function sendLogs(logs) {
  * Main simulation loop
  */
 async function runSimulator() {
+  const selectedSource = config.getSimulatorSource('linux');
+  CONFIG.SOURCE_ID = selectedSource.sourceId;
+  CONFIG.AUTH_TOKEN = selectedSource.authToken;
+
   console.log('🐧 Linux Event Log Simulator');
   console.log(`📡 API URL: ${CONFIG.API_URL}`);
+  console.log(`🏢 Organization: ${selectedSource.organization.toUpperCase()}`);
   console.log(`🆔 Source ID: ${CONFIG.SOURCE_ID}`);
   console.log('🔑 Auth Token: ' + (CONFIG.AUTH_TOKEN ? '***' : 'MISSING!'));
   console.log('⏱️  Interval: ' + CONFIG.INTERVAL_MIN + '-' + CONFIG.INTERVAL_MAX + 'ms');

@@ -276,8 +276,12 @@ async function sendLogs(logs, sourceId, authToken) {
  * Main simulation loop
  */
 async function runSimulator() {
+  const selectedSource = config.getSimulatorSource('windows');
+  const org = selectedSource.organization;
+
   console.log('🪟 Windows Event Log Simulator (Multi-Organization)');
   console.log(`📡 API URL: ${config.DEFAULT_API_URL}`);
+  console.log(`🏢 Organization: ${org.toUpperCase()}`);
   console.log('⏱️  Interval: 2000-3000ms');
   console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
 
@@ -286,11 +290,8 @@ async function runSimulator() {
 
   while (true) {
     try {
-      // Get random organization for this event
-      const org = config.getRandomOrganization();
-      
-      // Get the Windows source for this organization
-      const source = config.getRandomSourceForOrg(org, 'windows');
+      // Use the Windows source belonging to the explicitly selected organization.
+      const source = selectedSource;
       
       if (!source) {
         console.log(`⚠️ No Windows source found for organization: ${org}`);

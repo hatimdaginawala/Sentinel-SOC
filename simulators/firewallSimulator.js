@@ -17,8 +17,8 @@ const config = require('./config');
 // In firewallSimulator.js, update the CONFIG section
 const CONFIG = {
   API_URL: process.env.API_URL || 'http://localhost:3000/api/v1/logs/ingest',
-  SOURCE_ID: process.env.PFSENSE_SOURCE_ID || process.env.FIREWALL_SOURCE_ID || '',
-  AUTH_TOKEN: process.env.PFSENSE_AUTH_TOKEN || process.env.FIREWALL_AUTH_TOKEN || '',
+  SOURCE_ID: '',
+  AUTH_TOKEN: '',
   INTERVAL_MIN: 2000,
   INTERVAL_MAX: 3000,
   RUN_FOREVER: true
@@ -353,8 +353,13 @@ async function sendEvents(events) {
  * Main simulation loop
  */
 async function runSimulator() {
+  const selectedSource = config.getSimulatorSource('firewall');
+  CONFIG.SOURCE_ID = selectedSource.sourceId;
+  CONFIG.AUTH_TOKEN = selectedSource.authToken;
+
   console.log('🔥 Firewall (pfSense) Log Simulator');
   console.log(`📡 API URL: ${CONFIG.API_URL}`);
+  console.log(`🏢 Organization: ${selectedSource.organization.toUpperCase()}`);
   console.log(`🆔 Source ID: ${CONFIG.SOURCE_ID}`);
   console.log('🔑 Auth Token: ' + (CONFIG.AUTH_TOKEN ? '***' : 'MISSING!'));
   console.log('⏱️  Interval: ' + CONFIG.INTERVAL_MIN + '-' + CONFIG.INTERVAL_MAX + 'ms');
