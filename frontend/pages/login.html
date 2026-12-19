@@ -19,11 +19,8 @@
   <link rel="stylesheet" href="/assets/css/buttons.css">
   <link rel="stylesheet" href="/assets/css/alerts.css">
   <link rel="stylesheet" href="/assets/css/dark-mode.css">
- <link rel="stylesheet" href="/assets/css/responsive.css">
+  <link rel="stylesheet" href="/assets/css/responsive.css">
   <link rel="stylesheet" href="/assets/css/utilities.css">
-  <script src="/assets/js/sidebar.js"></script>
-<script src="/assets/js/navbar.js"></script>
-<script src="/assets/js/nav-permissions.js"></script>
 
   <style>
     .login-container {
@@ -137,7 +134,6 @@
         
         const res = await Auth.login(identifier, password);
         if (res.success) {
-          // Success toast and redirect
           Swal.fire({
             toast: true,
             position: 'top-end',

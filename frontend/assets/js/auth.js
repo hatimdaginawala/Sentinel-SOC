@@ -140,7 +140,12 @@ const Auth = {
     const user = this.getCurrentUser();
     const token = API.getAccessToken();
     const isLoginPage = window.location.pathname.endsWith('login.html');
-
+  if (user && !token) {
+    // Stale user data without token - clean up
+    localStorage.removeItem('currentUser');
+    localStorage.removeItem('userOrgId');
+    localStorage.removeItem('currentOrgId');
+  }
     if (!user || !token) {
       if (!isLoginPage) {
         window.location.href = '/pages/login.html';

@@ -1,5 +1,9 @@
 const express = require('express');
 const router = express.Router();
+router.use((req, res, next) => {
+  if (req.path.startsWith('/auth/')) return next('router');
+  next();
+});
 const LogSourceController = require('../controllers/logSourceController');
 const { validateRequest, sanitizeRequest } = require('../middleware/validation');
 const { protect, authorize } = require('../middleware/auth');
